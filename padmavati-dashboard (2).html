@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Padmavati Laundry &amp; Dry Cleaning — Dashboard</title>
+  <style>
+    :root {
+      --bg: #070d18;
+      --surface: #0e1726;
+      --surface-2: #142034;
+      --gold: #d4af37;
+      --gold-soft: rgba(212, 175, 55, 0.16);
+      --gold-border: rgba(212, 175, 55, 0.45);
+      --text: #f3f6fb;
+      --muted: #9aa7bd;
+      --green: #16a34a;
+      --amber: #ca8a04;
+      --red: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 520px; margin: 0 auto; padding-bottom: 92px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--surface); border: 1px solid var(--gold-border); border-radius: 16px; margin-bottom: 14px; }
+    .brand h1 { font-size: 16px; color: var(--gold); }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .btn { background: var(--surface-2); color: var(--text); border: 1px solid var(--gold-border); padding: 8px 12px; border-radius: 10px; font-size: 12px; cursor: pointer; }
+    .btn-gold { background: var(--gold); color: #070d18; font-weight: 700; border: none; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .kpi { background: var(--surface); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 12px; }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 24px; font-weight: 800; color: var(--gold); margin: 4px 0; }
+    .kpi .sub { font-size: 11px; color: var(--muted); }
+    .search-box { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--gold-border); background: var(--surface); color: var(--text); margin-bottom: 10px; }
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
+    .chip { background: var(--surface); border: 1px solid rgba(255,255,255,0.12); color: var(--muted); padding: 6px 12px; border-radius: 999px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+    .chip.active { background: var(--gold-soft); color: var(--gold); border-color: var(--gold); font-weight: 600; }
+    .card { background: var(--surface); border: 1px solid var(--gold-border); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .tag { display: inline-block; padding: 3px 8px; border-radius: 8px; font-size: 11px; background: var(--gold-soft); color: var(--gold); margin-top: 6px; }
+    .meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.07); }
+    .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select, .field textarea { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: var(--surface-2); color: var(--text); }
+    nav.bottom { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; background: var(--surface); border-top: 1px solid var(--gold-border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 6px; z-index: 20; }
+    nav.bottom button { background: none; border: none; color: var(--muted); font-size: 11px; cursor: pointer; padding: 6px 2px; }
+    nav.bottom button.active { color: var(--gold); font-weight: 700; }
+    pre.receipt { background: #050912; border: 1px dashed var(--gold-border); padding: 12px; border-radius: 12px; font-size: 12px; white-space: pre-wrap; margin-top: 10px; }
+    #lockScreen { position: fixed; inset: 0; background: var(--bg); z-index: 99; display: none; align-items: center; justify-content: center; padding: 20px; }
+    #lockScreen.show { display: flex; }
+    .lock-box { width: 100%; max-width: 340px; background: var(--surface); border: 1px solid var(--gold-border); border-radius: 18px; padding: 20px; text-align: center; }
+    @media print {
+      nav.bottom, header .btn, .chips, .search-box, .actions, #backupArea { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card, pre.receipt { background: #fff; color: #000; border-color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <div id="lockScreen">
+    <div class="lock-box">
+      <h2 style="color:var(--gold);margin-bottom:6px;">Owner PIN Lock</h2>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">पद्मावती लाँड्री अँड ड्रायक्लिंग</p>
+      <div class="field"><input id="pinInput" type="password" maxlength="6" placeholder="PIN टाका (Default: 1234)" /></div>
+      <button class="btn btn-gold" style="width:100%;" onclick="unlockApp()">Unlock</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <h1>Padmavati Laundry &amp; Dry Cleaning</h1>
+      <p>कालिका नगर, बीड • Owner Dashboard</p>
+    </div>
+    <button class="btn" onclick="toggleLock()">PIN Lock</button>
+  </header>
+
+  <section id="panel-home" class="panel active">
+    <div class="grid-2" id="kpiGrid"></div>
+    <input id="searchInput" class="search-box" placeholder="नाव किंवा मोबाईल नंबर शोधा..." oninput="renderHome()" />
+    <div class="chips" id="chipBar"></div>
+    <div id="ordersList"></div>
+  </section>
+
+  <section id="panel-customers" class="panel">
+    <div class="card">
+      <h3 style="color:var(--gold);margin-bottom:10px;">नवीन ग्राहक जोडा</h3>
+      <div class="field"><label>नाव</label><input id="cName" placeholder="उदा. राजेश देशमुख" /></div>
+      <div class="field"><label>मोबाईल</label><input id="cPhone" placeholder="98XXXXXXXX" /></div>
+      <div class="field"><label>फॅमिली मेंबर्स</label><input id="cMembers" type="number" value="3" /></div>
+      <div class="field"><label>Lot Type</label>
+        <select id="cLot"><option>Premium Lot</option><option>Regular Lot</option></select>
+      </div>
+      <div class="field"><label>Frequency</label>
+        <select id="cFreq"><option>Every 2 Days</option><option>Weekly (7 Days)</option><option>Every 8 Days</option></select>
+      </div>
+      <button class="btn btn-gold" onclick="addCustomer()">Save Customer</button>
+    </div>
+    <div id="customerCards"></div>
+  </section>
+
+  <section id="panel-new" class="panel">
+    <div class="card">
+      <h3 style="color:var(--gold);margin-bottom:10px;">नवीन ऑर्डर नोंद</h3>
+      <div class="field"><label>ग्राहक निवडा</label><select id="oCustomer"></select></div>
+      <div class="grid-2">
+        <div class="field"><label>Shirt</label><input id="oShirt" type="number" value="3" /></div>
+        <div class="field"><label>Pant</label><input id="oPant" type="number" value="2" /></div>
+      </div>
+      <div class="field"><label>इतर कपडे (Saree / Jacket / Dry Clean)</label><input id="oOther" placeholder="उदा. 1 Saree" /></div>
+      <div class="grid-2">
+        <div class="field"><label>आजचे बिल (₹)</label><input id="oBill" type="number" value="120" /></div>
+        <div class="field"><label>जमा (₹)</label><input id="oPaid" type="number" value="0" /></div>
+      </div>
+      <div class="field"><label>स्थिती</label>
+        <select id="oStatus"><option>In Progress</option><option>Ready for Delivery</option><option>Pending</option><option>Delivered</option></select>
+      </div>
+      <button class="btn btn-gold" onclick="addOrder()">Save Order</button>
+    </div>
+  </section>
+
+  <section id="panel-analytics" class="panel">
+    <div class="card" id="analyticsBox"></div>
+    <div class="card" id="backupArea">
+      <h3 style="color:var(--gold);margin-bottom:8px;">बॅकअप व एक्सपोर्ट</h3>
+      <div class="actions">
+        <button class="btn" onclick="exportJSON()">Download JSON</button>
+        <button class="btn" onclick="exportCSV()">Download CSV</button>
+        <button class="btn" onclick="window.print()">Print Page</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-whatsapp" class="panel">
+    <div class="card">
+      <h3 style="color:var(--gold);margin-bottom:8px;">WhatsApp पावती</h3>
+      <div class="field"><label>ऑर्डर निवडा</label><select id="wOrder" onchange="updateReceipt()"></select></div>
+      <pre class="receipt" id="receiptBox"></pre>
+      <div class="actions">
+        <button class="btn btn-gold" onclick="copyReceipt()">Copy Receipt</button>
+        <button class="btn" onclick="openWhatsApp()">Open WhatsApp</button>
+        <button class="btn" onclick="window.print()">Print Receipt</button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="bottom">
+    <button class="active" onclick="showTab('home', this)">Home</button>
+    <button onclick="showTab('customers', this)">Customers</button>
+    <button onclick="showTab('new', this)">+ Order</button>
+    <button onclick="showTab('analytics', this)">Analytics</button>
+    <button onclick="showTab('whatsapp', this)">WhatsApp</button>
+  </nav>
+
+  <script>
+    const KEY = 'padmavati_v1_data';
+    const PIN_KEY = 'padmavati_pin';
+    const SEED = {
+      customers: [
+        { id: 'C001', name: 'Mangesh Kulkarni', phone: '7057665387', members: 4, lot: 'Premium Lot', freq: 'Every 2 Days', rate: 'Gold Tier', status: 'Active' },
+        { id: 'C002', name: 'Mangal Darade', phone: '9405459354', members: 3, lot: 'Regular Lot', freq: 'Every 8 Days', rate: 'Standard Rate', status: 'Active' },
+        { id: 'C003', name: 'Adinath Sanap', phone: '7774959155', members: 2, lot: 'Regular Lot', freq: 'Weekly (7 Days)', rate: 'Standard Rate', status: 'Active' },
+        { id: 'C004', name: 'Akshay Mane', phone: '7038847352', members: 2, lot: 'Premium Lot', freq: 'Weekly (7 Days)', rate: 'Custom Rate', status: 'Active' }
+      ],
+      orders: [
+        { no: 8, date: '16/12/2026', cid: 'C001', shirt: 4, pant: 3, other: '1 Jacket', bill: 180, paid: 100, status: 'In Progress', delivery: '20 Dec' },
+        { no: 9, date: '17/12/2026', cid: 'C002', shirt: 3, pant: 2, other: '1 Saree', bill: 150, paid: 150, status: 'Ready for Delivery', delivery: '19 Dec' },
+        { no: 10, date: '17/12/2026', cid: 'C004', shirt: 5, pant: 4, other: '-', bill: 190, paid: 0, status: 'Pending', delivery: '21 Dec' }
+      ]
+    };
+    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || SEED;
+    let activeChip = 'All';
+    const chips = ['All', 'Every 2 Days', 'Premium Lot', 'Dry Clean', 'Pending'];
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+    function getCust(id) { return state.customers.find(c => c.id === id) || { name: 'Unknown', phone: '', lot: 'Regular Lot', freq: 'Weekly (7 Days)', members: 1 }; }
+
+    function showTab(tab, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panel-' + tab).classList.add('active');
+      document.querySelectorAll('nav.bottom button').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderAll();
+    }
+
+    function renderKPIs() {
+      const pending = state.orders.filter(o => o.status !== 'Delivered').length;
+      const due = state.orders.reduce((s, o) => s + Math.max(0, o.bill - o.paid), 0);
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi"><div class="label">Active Customers</div><div class="val">${state.customers.length}</div><div class="sub">चालू ग्राहक</div></div>
+        <div class="kpi"><div class="label">Pending Orders</div><div class="val">${pending}</div><div class="sub">प्रलंबित ऑर्डर्स</div></div>
+        <div class="kpi"><div class="label">Total Orders</div><div class="val">${state.orders.length}</div><div class="sub">नोंदी</div></div>
+        <div class="kpi"><div class="label">Balance Due</div><div class="val">₹${due}</div><div class="sub">एकूण बाकी</div></div>
+      `;
+    }
+
+    function renderChips() {
+      document.getElementById('chipBar').innerHTML = chips.map(ch =>
+        `<button class="chip ${activeChip === ch ? 'active' : ''}" onclick="activeChip='${ch}';renderHome()">${ch}</button>`
+      ).join('');
+    }
+
+    function renderHome() {
+      renderKPIs();
+      renderChips();
+      const q = (document.getElementById('searchInput').value || '').toLowerCase();
+      const rows = state.orders.filter(o => {
+        const c = getCust(o.cid);
+        const matchQ = !q || c.name.toLowerCase().includes(q) || c.phone.includes(q) || String(o.no).includes(q);
+        const matchC = activeChip === 'All'
+          || (activeChip === 'Pending' && o.status !== 'Delivered')
+          || (activeChip === 'Dry Clean' && (o.other || '').toLowerCase().match(/saree|jacket|dry/))
+          || c.lot === activeChip || c.freq === activeChip;
+        return matchQ && matchC;
+      });
+      document.getElementById('ordersList').innerHTML = rows.map(o => {
+        const c = getCust(o.cid);
+        const bal = Math.max(0, o.bill - o.paid);
+        return `<div class="card">
+          <div class="card-top">
+            <div><strong>#${o.no} • ${c.name}</strong><div style="font-size:12px;color:var(--muted);">${c.phone} • ${c.members} Members</div></div>
+            <span style="color:var(--gold);font-weight:700;">₹${o.bill}</span>
+          </div>
+          <span class="tag">${c.lot}</span> <span class="tag">${c.freq}</span>
+          <div class="meta"><span>Shirt: ${o.shirt} | Pant: ${o.pant} | ${o.other}</span><span>${o.status} • बाकी ₹${bal}</span></div>
+          <div class="actions">
+            <button class="btn" onclick="markDelivered(${o.no})">Delivered</button>
+            <button class="btn" onclick="jumpReceipt(${o.no})">WhatsApp पावती</button>
+          </div>
+        </div>`;
+      }).join('') || '<div class="card">कोणतीही नोंद सापडली नाही.</div>';
+    }
+
+    function markDelivered(no) {
+      const o = state.orders.find(x => x.no === no);
+      if (o) { o.status = 'Delivered'; o.paid = o.bill; save(); renderHome(); }
+    }
+
+    function jumpReceipt(no) {
+      document.getElementById('wOrder').value = String(no);
+      showTab('whatsapp', document.querySelectorAll('nav.bottom button')[4]);
+    }
+
+    function addCustomer() {
+      const name = document.getElementById('cName').value.trim();
+      if (!name) return;
+      state.customers.push({
+        id: 'C' + String(state.customers.length + 1).padStart(3, '0'),
+        name,
+        phone: document.getElementById('cPhone').value.trim(),
+        members: Number(document.getElementById('cMembers').value || 1),
+        lot: document.getElementById('cLot').value,
+        freq: document.getElementById('cFreq').value,
+        rate: 'Standard Rate',
+        status: 'Active'
+      });
+      save();
+      document.getElementById('cName').value = '';
+      renderAll();
+    }
+
+    function addOrder() {
+      const cid = document.getElementById('oCustomer').value;
+      const maxNo = state.orders.reduce((m, o) => Math.max(m, o.no), 10);
+      state.orders.unshift({
+        no: maxNo + 1,
+        date: new Date().toLocaleDateString('en-GB'),
+        cid,
+        shirt: Number(document.getElementById('oShirt').value || 0),
+        pant: Number(document.getElementById('oPant').value || 0),
+        other: document.getElementById('oOther').value.trim() || '-',
+        bill: Number(document.getElementById('oBill').value || 0),
+        paid: Number(document.getElementById('oPaid').value || 0),
+        status: document.getElementById('oStatus').value,
+        delivery: '2 दिन'
+      });
+      save();
+      showTab('home', document.querySelectorAll('nav.bottom button')[0]);
+    }
+
+    function renderCustomers() {
+      document.getElementById('oCustomer').innerHTML = state.customers.map(c => `<option value="${c.id}">${c.name} (${c.phone})</option>`).join('');
+      document.getElementById('customerCards').innerHTML = state.customers.map(c => `
+        <div class="card"><strong>${c.name}</strong> <span style="color:var(--muted);font-size:12px;">(${c.id})</span>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">${c.phone} • ${c.members} Members • ${c.lot} • ${c.freq}</div></div>
+      `).join('');
+    }
+
+    function renderAnalytics() {
+      const totalBill = state.orders.reduce((s, o) => s + o.bill, 0);
+      const totalPaid = state.orders.reduce((s, o) => s + o.paid, 0);
+      document.getElementById('analyticsBox').innerHTML = `
+        <h3 style="color:var(--gold);margin-bottom:8px;">हिशोब सारांश</h3>
+        <p>एकूण बिल: <strong>₹${totalBill}</strong></p>
+        <p>एकूण जमा: <strong>₹${totalPaid}</strong></p>
+        <p>एकूण बाकी: <strong>₹${Math.max(0, totalBill - totalPaid)}</strong></p>
+      `;
+    }
+
+    function buildReceiptText(o) {
+      const c = getCust(o.cid);
+      const bal = Math.max(0, o.bill - o.paid);
+      return `पद्मावती लाँड्री अँड ड्रायक्लिंग (बीड)
+ऑर्डर #${o.no} | दिनांक: ${o.date}
+ग्राहक: ${c.name}
+Shirt: ${o.shirt}, Pant: ${o.pant}, इतर: ${o.other}
+बिल: ₹${o.bill} | जमा: ₹${o.paid} | बाकी: ₹${bal}
+स्थिती: ${o.status}`;
+    }
+
+    function updateReceipt() {
+      const sel = document.getElementById('wOrder');
+      sel.innerHTML = state.orders.map(o => `<option value="${o.no}">#${o.no} - ${getCust(o.cid).name}</option>`).join('');
+      const o = state.orders.find(x => String(x.no) === sel.value) || state.orders[0];
+      if (o) document.getElementById('receiptBox').textContent = buildReceiptText(o);
+    }
+
+    function copyReceipt() {
+      navigator.clipboard?.writeText(document.getElementById('receiptBox').textContent);
+      alert('पावती कॉपी झाली!');
+    }
+
+    function openWhatsApp() {
+      const no = document.getElementById('wOrder').value;
+      const o = state.orders.find(x => String(x.no) === String(no)) || state.orders[0];
+      const phone = (getCust(o.cid).phone || '').replace(/\D/g, '');
+      const url = `https://wa.me/91${phone}?text=${encodeURIComponent(buildReceiptText(o))}`;
+      window.open(url, '_blank');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'padmavati-backup.json'; a.click();
+    }
+
+    function exportCSV() {
+      const rows = [['OrderNo','Date','Customer','Shirt','Pant','Other','Bill','Paid','Status']].concat(
+        state.orders.map(o => [o.no, o.date, getCust(o.cid).name, o.shirt, o.pant, o.other, o.bill, o.paid, o.status])
+      );
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('
+');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'padmavati-orders.csv'; a.click();
+    }
+
+    function toggleLock() {
+      const existing = localStorage.getItem(PIN_KEY) || '1234';
+      document.getElementById('pinInput').value = '';
+      document.getElementById('lockScreen').classList.add('show');
+    }
+
+    function unlockApp() {
+      const savedPin = localStorage.getItem(PIN_KEY) || '1234';
+      const val = document.getElementById('pinInput').value.trim();
+      if (val === savedPin) {
+        document.getElementById('lockScreen').classList.remove('show');
+      } else {
+        alert('चुकीचा PIN (Default: 1234)');
+      }
+    }
+
+    function renderAll() { renderCustomers(); renderHome(); renderAnalytics(); updateReceipt(); }
+    renderAll();
+  </script>
+</body>
+</html>
